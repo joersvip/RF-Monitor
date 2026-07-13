@@ -1,0 +1,6 @@
+#!/usr/bin/make -f
+# See debhelper(7) (or dh(1)) for details
+
+# Bind with dh-python sequence
+%:
+	dh $@ --with python3 --buildsystem=pybuild

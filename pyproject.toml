@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rfmonitor"
+version = "1.0.0"
+description = "A high-performance real-time SDR spectrum analyzer and waterfall visualization suite for Kali Linux"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Kali Developer Team", email = "joersVIP@gmail.com" }
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Communications :: Ham Radio",
+    "Topic :: Security",
+]
+dependencies = [
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "PySide6>=6.5.0",
+    "pyqtgraph>=0.13.0",
+    "pyrtlsdr>=0.3.0",
+    "psutil>=5.9.0"
+]
+
+[project.urls]
+Homepage = "https://github.com/joersVIP/rfmonitor"
+Bug-Tracker = "https://github.com/joersVIP/rfmonitor/issues"
+
+[project.scripts]
+rfmonitor = "rfmonitor_src.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["rfmonitor_src", "rfmonitor_src.*"]

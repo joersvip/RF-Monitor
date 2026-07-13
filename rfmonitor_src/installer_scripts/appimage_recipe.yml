@@ -1,0 +1,45 @@
+# AppImage-Builder Configuration Recipe for RF Monitor 2026
+# Build with: appimage-builder --recipe appimage_recipe.yml
+
+version: 1
+
+AppDir:
+  path: ./AppDir
+  app_info:
+    id: org.kali.rfmonitor
+    name: RF Monitor
+    icon: radio
+    version: 1.0.0
+    exec: usr/bin/python3
+    exec_args: "$APPDIR/usr/lib/rfmonitor/main.py"
+  
+  apt:
+    arch: amd64
+    sources:
+      - sourceline: "deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware"
+    include:
+      - python3
+      - python3-pyside6
+      - python3-pyqtgraph
+      - python3-numpy
+      - python3-scipy
+      - librtlsdr0
+    exclude:
+      - xserver-xorg
+      - libgl1-mesa-dri
+
+  files:
+    include: []
+    exclude:
+      - usr/share/man
+      - usr/share/doc
+      - usr/share/info
+
+  runtime:
+    env:
+      PYTHONPATH: '$APPDIR/usr/lib/python3.12/site-packages:$APPDIR/usr/lib/rfmonitor'
+
+AppImage:
+  update-information: 'none'
+  sign-key: 'none'
+  arch: x86_64

@@ -1,0 +1,6 @@
+{
+  "name": "Kali Linux 2026 RF Monitor & SDR Analyzer",
+  "description": "High-performance SDR spectrum analyzer, waterfall, and Linux packaging hub for RTL2832U, R820T2, and librtlsdr on Kali Linux.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
