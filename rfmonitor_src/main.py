@@ -79,10 +79,12 @@ except ImportError as e:
 try:
     from sdr_receiver import SdrReceiver
     from performance_monitor import PerformanceTracker
+    from device_detector import SdrDeviceDetector
 except ImportError:
     # Handle if run directly or as a module
     from rfmonitor_src.sdr_receiver import SdrReceiver
     from rfmonitor_src.performance_monitor import PerformanceTracker
+    from rfmonitor_src.device_detector import SdrDeviceDetector
 
 
 class SdrWorker(QThread):
@@ -395,26 +397,54 @@ class MainWindow(QMainWindow):
 
     def run_diagnostics(self):
         """Runs the complete suite of system-level CLI diagnostics and logs them."""
-        results = self.tracker.check_system_drivers()
-        log_text = "[DIAGNOSTICS] Starting Linux Integration Check:\n"
+        try:
+            detector = SdrDeviceDetector()
+            report = detector.get_system_diagnostic_report()
+            devices = detector.enumerate_all_devices()
+        except Exception as e:
+            self.log_console.append(f"[ERROR] Failed to run diagnostics: {str(e)}")
+            logger_err.error(f"Failed to run diagnostics: {str(e)}")
+            return
+
+        log_text = "[DIAGNOSTICS] Starting Hardware & OS Integration Check:\n"
+        log_text += f"  - OS/Kernel: {report['operating_system']} {report['kernel_version']} ({report['architecture']})\n"
+        log_text += f"  - Python Version: {report['python_version']}\n"
+        log_text += f"  - librtlsdr C Driver: {report['librtlsdr_version']}\n"
+        log_text += f"  - pyrtlsdr Bindings: {report['pyrtlsdr_version']}\n"
+        log_text += f"  - Driver Conflict State: {'CRITICAL CONFLICT' if report['driver_conflict'] else 'OK (Blacklisted/Inactive)'}\n"
+        log_text += f"  - Driver Msg: {report['driver_message']}\n"
+        log_text += f"  - USB Permissions: {'OK' if report['permission_ok'] else 'DENIED'}\n"
+        log_text += f"  - Permission Msg: {report['permission_message']}\n"
+        log_text += f"  - Connected SDR count: {report['rtl_device_count']}\n"
         
-        for k, v in results.items():
-            status_str = "FOUND" if v else "MISSING"
-            log_text += f"  - {k}: {status_str}\n"
-            
+        if report["usb_devices"]:
+            log_text += "  - Active USB Nodes on Bus:\n"
+            for node in report["usb_devices"][:5]:
+                log_text += f"    * {node}\n"
+
+        if devices:
+            log_text += "  - Connected RTL-SDR hardware details:\n"
+            for d in devices:
+                log_text += f"    * Index {d['index']}: {d['name']} (S/N: {d['serial']}) | Status: {d['status']}\n"
+                if d['error_detail']:
+                    log_text += f"      Error: {d['error_detail']}\n"
+
         self.log_console.append(log_text)
         
-        # Check overall driver health
-        if not results["librtlsdr_installed"] or not results["rtl_test"]:
-            warning = ("Missing RTL-SDR runtime drivers! "
-                       "Please run: sudo apt install rtl-sdr librtlsdr-dev")
-            self.diag_lbl.setText(warning)
+        # UI updates based on results
+        if report['rtl_device_count'] == 0:
+            self.diag_lbl.setText("⚠ No SDR devices found. Please check USB connection.")
+            self.diag_lbl.setStyleSheet("color: #fca5a5;")
+        elif report['driver_conflict']:
+            self.diag_lbl.setText("⚠ Kernel driver conflict detected! Blacklist dvb_usb_rtl28xxu.")
             self.diag_lbl.setStyleSheet("color: #f87171;")
-            logger_err.error("Diagnostic scanner detected missing librtlsdr dependency.")
+        elif not report['permission_ok']:
+            self.diag_lbl.setText("⚠ USB Permissions denied! Install udev rules and replug.")
+            self.diag_lbl.setStyleSheet("color: #fbbf24;")
         else:
-            self.diag_lbl.setText("All Kali 2026 driver and USB rule libraries are healthy!")
+            active_names = ", ".join([d['name'] for d in devices])
+            self.diag_lbl.setText(f"✓ Ready: {len(devices)} device(s) detected ({active_names})")
             self.diag_lbl.setStyleSheet("color: #4ade80;")
-            logger_sys.info("System integration assessment succeeded. No dependencies missing.")
 
     def change_preset_frequency(self, index):
         presets = [98.0e6, 120.5e6, 446.0e6, 935.0e6]

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { RfChannel, Telemetry, DependencyItem, LogEntry } from './types';
 import { SdrSpectrumCanvas } from './components/SdrSpectrumCanvas';
 import { DependencyChecks } from './components/DependencyChecks';
+import { HardwareDiagnostics } from './components/HardwareDiagnostics';
 import { LogConsole } from './components/LogConsole';
 import { CodeViewer } from './components/CodeViewer';
 import { ScannerControls } from './components/ScannerControls';
@@ -196,6 +197,7 @@ export default function App() {
   }, [channels]);
 
   const [activePanel, setActivePanel] = useState<'monitor' | 'dependencies' | 'code' | 'sigint'>('monitor');
+  const [diagSubTab, setDiagSubTab] = useState<'system' | 'hardware'>('hardware');
   const [sdrModel, setSdrModel] = useState<string>('RTL-SDR v3 (RTL2832U)');
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [dependencies, setDependencies] = useState<DependencyItem[]>(INITIAL_DEPENDENCIES);
@@ -837,14 +839,45 @@ export default function App() {
             </div>
           )}
 
-          {/* Dependency Checks View */}
+          {/* Dependency Checks and Hardware Diagnostics Suite */}
           {activePanel === 'dependencies' && (
-            <div className="flex-1 min-h-0">
-              <DependencyChecks
-                dependencies={dependencies}
-                onTriggerCheck={handleScanDependencies}
-                isChecking={isCheckingDeps}
-              />
+            <div className="flex flex-col h-full gap-4 min-h-0">
+              {/* Sub-navigation tabs */}
+              <div className="flex items-center gap-1.5 border-b border-[#30363D] pb-3 shrink-0 font-mono text-[11px]">
+                <button
+                  onClick={() => setDiagSubTab('hardware')}
+                  className={`px-4 py-2 rounded-md font-bold tracking-wide border transition-all cursor-pointer ${
+                    diagSubTab === 'hardware'
+                      ? 'bg-[#2ECC71]/10 border-[#2ECC71] text-[#2ECC71]'
+                      : 'bg-[#0D1117] border-[#30363D] text-[#8B949E] hover:text-[#E6EDF3] hover:bg-[#30363D]/30'
+                  }`}
+                >
+                  📡 RTL-SDR HARDWARE DIAGNOSTICS
+                </button>
+                <button
+                  onClick={() => setDiagSubTab('system')}
+                  className={`px-4 py-2 rounded-md font-bold tracking-wide border transition-all cursor-pointer ${
+                    diagSubTab === 'system'
+                      ? 'bg-[#2ECC71]/10 border-[#2ECC71] text-[#2ECC71]'
+                      : 'bg-[#0D1117] border-[#30363D] text-[#8B949E] hover:text-[#E6EDF3] hover:bg-[#30363D]/30'
+                  }`}
+                >
+                  🛠️ SYSTEM DEPENDENCY MATRIX
+                </button>
+              </div>
+
+              {/* Toggle views */}
+              <div className="flex-1 min-h-0">
+                {diagSubTab === 'system' ? (
+                  <DependencyChecks
+                    dependencies={dependencies}
+                    onTriggerCheck={handleScanDependencies}
+                    isChecking={isCheckingDeps}
+                  />
+                ) : (
+                  <HardwareDiagnostics />
+                )}
+              </div>
             </div>
           )}
 

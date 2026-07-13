@@ -24,12 +24,13 @@ class SdrReceiver:
     Designed exclusively for physical hardware; simulation fallbacks are removed.
     """
 
-    def __init__(self, sample_rate=2.4e6, center_freq=98.0e6, gain='auto', bandwidth=2.4e6):
+    def __init__(self, sample_rate=2.4e6, center_freq=98.0e6, gain='auto', bandwidth=2.4e6, device_index=0):
         self.sample_rate = sample_rate
         self.center_freq = center_freq
         self.gain = gain
         self.bandwidth = bandwidth
         self.bias_t = False
+        self.device_index = device_index
         
         self.sdr = None
         self.last_hardware_check = 0
@@ -46,8 +47,8 @@ class SdrReceiver:
             return False
 
         try:
-            # RtlSdr() will throw an Exception if no dongle is plugged in
-            self.sdr = RtlSdr()
+            # RtlSdr(device_index) will throw an Exception if no dongle is plugged in or busy
+            self.sdr = RtlSdr(device_index=self.device_index)
             self.sdr.sample_rate = self.sample_rate
             self.sdr.center_freq = self.center_freq
             self.sdr.gain = self.gain
